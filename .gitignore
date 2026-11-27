@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Secrets / environment
+.env
+*.env
+
+# Logs & temp files
+*.log
+*.tmp
+
+# Editor folders
+.vscode/
+.idea/
