@@ -1,5 +1,6 @@
 from flask import Flask
 
+from app import models  # noqa: F401
 from app.extensions import db, migrate
 from app.routes.products import products_bp
 from config import Config
