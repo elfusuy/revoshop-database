@@ -12,3 +12,10 @@
 # Editor folders
 .vscode/
 .idea/
+
+
+# Python
+venv/
+__pycache__/
+*.pyc
+instance/
