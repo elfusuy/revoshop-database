@@ -1,0 +1,19 @@
+== Setiap order dan produk di dalamnya ==
+Order 1 (Rina Wulandari, completed): 2 produk -> ['Earbuds Bluetooth TWS', 'Kaos Polos Cotton Combed 30s']
+Order 2 (Budi Santoso, completed): 2 produk -> ['Keyboard Mechanical 87 Key', 'Lampu Meja LED']
+Order 3 (Siti Nurhaliza, completed): 3 produk -> ['Blouse Linen Lengan Panjang', 'Rok Plisket Panjang', 'Tote Bag Kanvas']
+Order 4 (Rina Wulandari, shipped): 2 produk -> ['Botol Minum Stainless 750ml', 'Matras Yoga 6mm']
+Order 5 (Agus Pratama, paid): 2 produk -> ['Earbuds Bluetooth TWS', 'Power Bank 10000mAh']
+Order 6 (Dewi Anggraini, pending): 1 produk -> ['Panci Set Anti Lengket 5 pcs']
+Order 7 (Fajar Nugroho, completed): 3 produk -> ['Kaos Polos Cotton Combed 30s', 'Kemeja Flanel Kotak', 'Hoodie Fleece Unisex']
+Order 8 (Maya Putri, cancelled): 1 produk -> ['Keyboard Mechanical 87 Key']
+Order 9 (Budi Santoso, shipped): 3 produk -> ['Botol Minum Stainless 750ml', 'Buku Catatan Hardcover A5', 'Pulpen Gel Set 12 pcs']
+Order 10 (Siti Nurhaliza, paid): 2 produk -> ['Tote Bag Kanvas', 'Buku Catatan Hardcover A5']
+
+== Produk yang muncul di lebih dari 1 order ==
+Earbuds Bluetooth TWS: order [1, 5]
+Keyboard Mechanical 87 Key: order [2, 8]
+Kaos Polos Cotton Combed 30s: order [1, 7]
+Tote Bag Kanvas: order [3, 10]
+Botol Minum Stainless 750ml: order [4, 9]
+Buku Catatan Hardcover A5: order [9, 10]

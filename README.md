@@ -66,3 +66,63 @@ SELECT COUNT(*) FROM order_items;  -- 21
 - Run `schema.sql` before `seed.sql`, because of the foreign keys.
 - No `role` column in `users` yet. It will be added in Checkpoint 2 as a migration.
 - `order_items.unit_price` keeps the price at the time of purchase, so old orders stay correct even if the product price changes later.
+
+---
+
+# Checkpoint 2 - Flask & SQLAlchemy layer
+
+The Flask app is built on top of the Checkpoint 1 database. Tables are now created by
+**Flask-Migrate** instead of `sql/schema.sql` (the models mirror that schema).
+
+## Project structure
+
+```
+app/
+├── __init__.py        # create_app()
+├── extensions.py      # db (SQLAlchemy) and migrate (Flask-Migrate)
+├── models/            # User, Category, Product, Order (+ order_items table)
+└── routes/            # products.py (hardcoded), users.py (register, get user)
+config.py              # SQLALCHEMY_DATABASE_URI (read from .env)
+migrations/            # Flask-Migrate history
+scripts/               # show_many_to_many.py
+run.py                 # entry point
+```
+
+## Run it locally
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                # then put your PostgreSQL password in .env
+
+# start from an empty database (tables now come from migrations)
+psql -U postgres -h localhost -c "CREATE DATABASE revoshop_db;"
+
+flask --app run db upgrade                                       # creates the tables
+psql -U postgres -h localhost -d revoshop_db -f sql/seed.sql     # same seed data as Checkpoint 1
+python run.py                                                    # http://127.0.0.1:5001
+```
+
+## Endpoints
+
+| Method | Path | What it does |
+|--------|------|--------------|
+| GET | `/products` | hardcoded product list (`jsonify`) |
+| GET | `/products/<id>` | one hardcoded product, 404 if missing |
+| POST | `/register` | create a user (JSON: `username`, `email`, `password`, optional `phone_number`) |
+| GET | `/users/<id>` | get a user, 404 if missing |
+
+`username` is stored in the `full_name` column (kept from Checkpoint 1). `password_hash` is never returned.
+
+## Migrations
+
+1. `create initial tables` - users, categories, products, orders, order_items
+2. `add role column to users` - default `customer`, so existing rows are kept
+
+## Many-to-many
+
+`order_items` is defined with `db.Table()` and links `orders` and `products`
+(`UNIQUE (order_id, product_id)`, extra columns `quantity` and `unit_price`).
+`python -m scripts.show_many_to_many` prints the result; the output is saved in
+`docs/many_to_many_evidence.txt`.
