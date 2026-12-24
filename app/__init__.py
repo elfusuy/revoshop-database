@@ -3,6 +3,7 @@ from flask import Flask
 from app import models  # noqa: F401
 from app.extensions import db, migrate
 from app.routes.products import products_bp
+from app.routes.users import users_bp
 from config import Config
 
 
@@ -14,4 +15,5 @@ def create_app():
     migrate.init_app(app, db)
 
     app.register_blueprint(products_bp)
+    app.register_blueprint(users_bp)
     return app

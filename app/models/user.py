@@ -10,3 +10,13 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     phone_number = db.Column(db.String(20))
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+
+    def to_dict(self):
+        # password_hash sengaja TIDAK ikut dikirim ke client
+        return {
+            "id": self.id,
+            "username": self.username,
+            "email": self.email,
+            "phone_number": self.phone_number,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
