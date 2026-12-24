@@ -126,3 +126,25 @@ python run.py                                                    # http://127.0.
 (`UNIQUE (order_id, product_id)`, extra columns `quantity` and `unit_price`).
 `python -m scripts.show_many_to_many` prints the result; the output is saved in
 `docs/many_to_many_evidence.txt`.
+
+## Evidence
+
+Screenshots are in `docs/screenshots/`.
+
+Postman:
+
+| File | Request | Result |
+|------|---------|--------|
+| `01-get-products-200.png` | `GET /products` | 200, 3 products |
+| `02-get-product-2-200.png` | `GET /products/2` | 200, one product |
+| `03-get-product-99-404.png` | `GET /products/99` | 404, `Product not found` |
+| `04-post-register-201.png` | `POST /register` | 201, user created, no password in response |
+| `05-post-register-409.png` | `POST /register` (same email) | 409, `Email sudah terdaftar` |
+| `06-get-user-1-200.png` | `GET /users/1` | 200, includes `role: customer` |
+
+pgAdmin:
+
+| File | What it shows |
+|------|---------------|
+| `07-pgadmin-tables.png` | 6 tables in `revoshop_db` (public schema) |
+| `08-pgadmin-users-columns.png` | `users` columns, including `role` |
