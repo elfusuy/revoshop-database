@@ -10,9 +10,11 @@ from app.routes.users import users_bp
 from config import Config
 
 
-def create_app():
+def create_app(config_object=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+    if config_object is not None:
+        app.config.from_object(config_object)
 
     db.init_app(app)
     migrate.init_app(app, db)
