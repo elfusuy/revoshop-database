@@ -8,7 +8,8 @@ from app.models import User
 users_bp = Blueprint("users", __name__)
 
 
-@users_bp.post("/register")
+@users_bp.post("/users")  # alamat resmi sesuai tugas CP3
+@users_bp.post("/register")  # alamat lama CP2, tetap dipertahankan
 def register():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip()
