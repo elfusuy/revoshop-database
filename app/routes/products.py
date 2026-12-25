@@ -1,23 +1,20 @@
 from flask import Blueprint, jsonify
 
+from app.extensions import db
+from app.models import Product
+
 products_bp = Blueprint("products", __name__)
 
-PRODUCTS = [
-    {"id": 1, "name": "Kemeja Putih", "price": 150000},
-    {"id": 2, "name": "Celana Jeans", "price": 250000},
-    {"id": 3, "name": "Sepatu Sneakers", "price": 500000},
-]
 
-
-@products_bp.route("/products")
+@products_bp.get("/products")
 def get_products():
-    return jsonify(PRODUCTS)
+    products = Product.query.order_by(Product.product_id).all()
+    return jsonify([product.to_dict() for product in products]), 200
 
 
-@products_bp.route("/products/<int:product_id>")
+@products_bp.get("/products/<int:product_id>")
 def get_product(product_id):
-    for product in PRODUCTS:
-        if product["id"] == product_id:
-            return jsonify(product)
-    return jsonify({"error": "Product not found"}), 404
-
+    product = db.session.get(Product, product_id)
+    if product is None:
+        return jsonify({"error": "Product not found"}), 404
+    return jsonify(product.to_dict()), 200

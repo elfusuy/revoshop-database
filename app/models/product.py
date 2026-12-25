@@ -19,3 +19,15 @@ class Product(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
 
     category = db.relationship("Category", backref="products")
+
+
+    def to_dict(self):
+        return {
+            "product_id": self.product_id,
+            "category_id": self.category_id,
+            "product_name": self.product_name,
+            "description": self.description,
+            "price": float(self.price),
+            "stock_quantity": self.stock_quantity,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
