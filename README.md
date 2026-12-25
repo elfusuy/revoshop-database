@@ -148,3 +148,139 @@ pgAdmin:
 |------|---------------|
 | `07-pgadmin-tables.png` | 6 tables in `revoshop_db` (public schema) |
 | `08-pgadmin-users-columns.png` | `users` columns, including `role` |
+
+---
+
+# Checkpoint 3 - Full CRUD, validation and tests
+
+RevoShop now has a complete REST API on top of the Checkpoint 2 models: CRUD for products,
+categories and orders, register and login, input validation, error handling, automated tests
+and a load test.
+
+## Features
+
+- **CRUD** for `products`, `categories` and `orders` (GET, POST, PUT, DELETE).
+- **Many-to-many** orders and products through the `order_items` table (quantity and unit price per item).
+- **Validation** on every write endpoint: required fields, types, lengths, price and stock rules, and
+  existence checks (for example, a product's `category_id` must exist). Errors return a clear JSON message.
+- **Error handling** with `try/except` around database writes (`rollback` on failure) and proper
+  status codes: 400, 401, 403, 404, 409.
+- **Delete guard**: a product that is in an active order (pending, paid or shipped) cannot be
+  deleted (409). A category that still has products cannot be deleted (409).
+- **Orders**: stock is reduced when an order is created and restored when it is cancelled or deleted.
+  A request with not enough stock returns 409. Completed and cancelled orders cannot be edited.
+- **Register and login**: `POST /register` (or `/users`) and `POST /auth/login`. Passwords are hashed.
+  Login returns the same message for a wrong email and a wrong password.
+- **Secrets in `.env`**: `DATABASE_URL`, `SECRET_KEY` and `DEBUG` are read from `.env` (not committed).
+  `.env.example` shows the expected keys.
+- **Tests**: pytest for all Category CRUD endpoints (SQLite in memory, so PostgreSQL is never touched).
+- **Load test**: Locust, 50 users ramping up to 200 users.
+
+## Technologies
+
+Flask, Flask-SQLAlchemy (SQLAlchemy 2), Flask-Migrate (Alembic), PostgreSQL, pgAdmin, psycopg2,
+python-dotenv, pytest, Locust, Postman.
+
+## Endpoints
+
+| Method | Path | What it does |
+|--------|------|--------------|
+| GET | `/products` | list products |
+| GET | `/products/<id>` | one product, 404 if missing |
+| POST | `/products` | create a product (validated) |
+| PUT | `/products/<id>` | update a product |
+| DELETE | `/products/<id>` | delete a product, 409 if it is in an active order |
+| GET | `/categories` | list categories |
+| GET | `/categories/<id>` | one category, includes its products |
+| POST | `/categories` | create a category, 409 if the name exists |
+| PUT | `/categories/<id>` | update a category |
+| DELETE | `/categories/<id>` | delete a category, 409 if it still has products |
+| POST | `/register` or `/users` | create a user |
+| GET | `/users/<id>` | get a user |
+| POST | `/auth/login` | log in with email and password |
+| POST | `/orders` | create an order (`user_id`, `shipping_address`, `items`) |
+| GET | `/orders?user_id=` | list the orders of a user |
+| GET | `/orders/<id>?user_id=` | one order with its items |
+| PUT | `/orders/<id>` | change `status` and/or `shipping_address` |
+| DELETE | `/orders/<id>?user_id=` | delete a pending or cancelled order |
+
+For this project the "logged-in user" is simplified: the client sends `user_id`
+(in the JSON body, or as `?user_id=` for GET and DELETE). There are no tokens yet.
+
+## Run it locally
+
+```bash
+git clone https://github.com/elfusuy/revoshop-database.git
+cd revoshop-database
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+cp .env.example .env     # then edit .env: set your PostgreSQL password and a random SECRET_KEY
+
+psql -U postgres -h localhost -c "CREATE DATABASE revoshop_db;"
+flask --app run db upgrade                                       # create the tables
+psql -U postgres -h localhost -d revoshop_db -f sql/seed.sql     # sample data
+python run.py                                                    # http://127.0.0.1:5001
+```
+
+## Run the tests
+
+```bash
+pytest -v
+```
+
+The tests use an in-memory SQLite database, so they do not need PostgreSQL.
+
+## Load test (50 to 200 users)
+
+Start the app (`python run.py`), then in another terminal:
+
+```bash
+locust -f loadtest/locustfile.py --headless --host http://127.0.0.1:5001 --csv loadtest/hasil
+```
+
+The script only reads data (GET). It runs 50 users for 30 seconds, ramps up to 200 users,
+and holds 200 users until 120 seconds. Result of my run: 13,835 requests, 0 failures,
+about 115 requests per second, average response time about 5 ms. Raw numbers are in
+`loadtest/hasil_stats.csv`.
+
+## What changed since Checkpoint 2
+
+- Products, categories and orders are now stored in PostgreSQL (before: hardcoded products).
+- Full CRUD with validation, error handling and the delete guard.
+- New: categories CRUD, orders CRUD with `order_items`, `POST /auth/login`.
+- `SECRET_KEY` and `DEBUG` moved to `.env`.
+- New: pytest suite for categories and a Locust load test.
+
+## Evidence (Checkpoint 3)
+
+Postman:
+
+| File | Request | Result |
+|------|---------|--------|
+| `09-post-products-201.png` | `POST /products` | 201, product created |
+| `10-put-products-200.png` | `PUT /products/16` | 200, product updated |
+| `11-delete-products-409.png` | `DELETE /products/1` | 409, product is in an active order |
+| `12-delete-products-200.png` | `DELETE /products/16` | 200, product deleted |
+| `13-post-auth-login-200.png` | `POST /auth/login` | 200, login ok |
+| `14-post-auth-login-401.png` | `POST /auth/login` (wrong password) | 401 |
+| `15-post-orders-201.png` | `POST /orders` | 201, order created |
+| `16-post-orders-201-total.png` | `POST /orders` | 201, `total_amount` calculated |
+| `17-get-orders-200.png` | `GET /orders/11?user_id=1` | 200, order with items |
+| `18-put-orders-200.png` | `PUT /orders/11` | 200, status `cancelled`, stock restored |
+| `19-delete-orders-200.png` | `DELETE /orders/11?user_id=1` | 200, order deleted |
+
+Tests:
+
+| File | What it shows |
+|------|---------------|
+| `20-pytest-categories-passed.png` | `pytest -v`: 17 category tests passed |
+| `21-locust-load-test.png` | Locust: 13,835 requests, 0 failures, 200 users at peak |
+
+pgAdmin:
+
+| File | What it shows |
+|------|---------------|
+| `22-pgadmin-orders-join.png` | `orders` JOIN `users` JOIN `order_items` JOIN `products`: rows 1 to 11 of 21, the many-to-many link in action |
+| `23-pgadmin-orders-join-2.png` | same query, rows 11 to 21 of 21 (`Total rows: 21`) |
