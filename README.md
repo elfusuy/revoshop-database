@@ -157,29 +157,17 @@ RevoShop now has a complete REST API on top of the Checkpoint 2 models: CRUD for
 categories and orders, register and login, input validation, error handling, automated tests
 and a load test.
 
-## Features
+## What's new
 
-- **CRUD** for `products`, `categories` and `orders` (GET, POST, PUT, DELETE).
-- **Many-to-many** orders and products through the `order_items` table (quantity and unit price per item).
-- **Validation** on every write endpoint: required fields, types, lengths, price and stock rules, and
-  existence checks (for example, a product's `category_id` must exist). Errors return a clear JSON message.
-- **Error handling** with `try/except` around database writes (`rollback` on failure) and proper
-  status codes: 400, 401, 403, 404, 409.
-- **Delete guard**: a product that is in an active order (pending, paid or shipped) cannot be
-  deleted (409). A category that still has products cannot be deleted (409).
-- **Orders**: stock is reduced when an order is created and restored when it is cancelled or deleted.
-  A request with not enough stock returns 409. Completed and cancelled orders cannot be edited.
-- **Register and login**: `POST /register` (or `/users`) and `POST /auth/login`. Passwords are hashed.
-  Login returns the same message for a wrong email and a wrong password.
-- **Secrets in `.env`**: `DATABASE_URL`, `SECRET_KEY` and `DEBUG` are read from `.env` (not committed).
-  `.env.example` shows the expected keys.
-- **Tests**: pytest for all Category CRUD endpoints (SQLite in memory, so PostgreSQL is never touched).
-- **Load test**: Locust, 50 users ramping up to 200 users.
+- CRUD for products, categories and orders.
+- Orders use `order_items` (many-to-many). Stock goes down when an order is created and comes back if the order is cancelled or deleted.
+- Input is validated. Database writes use try/except with a rollback, and errors come back as JSON with a clear status code (400, 401, 403, 404, 409).
+- Delete guard: a product in an active order (pending, paid, shipped) cannot be deleted, and a category that still has products cannot be deleted. Both return 409.
+- Register and login (`POST /auth/login`). Passwords are hashed.
+- `DATABASE_URL`, `SECRET_KEY` and `DEBUG` live in `.env`, which is not committed. `.env.example` shows the keys.
+- 17 pytest tests for all Category endpoints, and a Locust load test (50 to 200 users).
 
-## Technologies
-
-Flask, Flask-SQLAlchemy (SQLAlchemy 2), Flask-Migrate (Alembic), PostgreSQL, pgAdmin, psycopg2,
-python-dotenv, pytest, Locust, Postman.
+Built with Flask, Flask-SQLAlchemy, Flask-Migrate, PostgreSQL, pytest and Locust. I used Postman and pgAdmin to check the results.
 
 ## Endpoints
 
@@ -284,3 +272,11 @@ pgAdmin:
 |------|---------------|
 | `22-pgadmin-orders-join.png` | `orders` JOIN `users` JOIN `order_items` JOIN `products`: rows 1 to 11 of 21, the many-to-many link in action |
 | `23-pgadmin-orders-join-2.png` | same query, rows 11 to 21 of 21 (`Total rows: 21`) |
+
+## What I learned
+
+- **Keep secrets out of the code.** At first I pasted the real `SECRET_KEY` into the wrong file. I fixed it, made a new key, and now `config.py` only reads the name from `.env`.
+- **Protect data that is still in use.** A product that is inside an active order must not disappear, so the API answers 409 instead of deleting it.
+- **Test without touching real data.** The pytest tests use an in-memory SQLite database, so PostgreSQL is never changed.
+- **Let the test finish.** My first Locust run was stopped early and only reached 50 users. I ran it again for the full 120 seconds to reach 200.
+- **Order matters for stock.** Creating, cancelling and deleting an order all change the stock, so I tested each one in Postman.
